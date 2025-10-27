@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Student Feedbacks</title>
+    <style>
+        /* CSS styles for the feedback display page */
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .refresh-btn {
+            background-color: #28a745;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .refresh-btn:hover {
+            background-color: #218838;
+        }
+        
+        .refresh-btn:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .feedback-count {
+            color: #666;
+            font-weight: bold;
+        }
+        
+        .loading {
+            text-align: center;
+            color: #666;
+            padding: 20px;
+        }
+        
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .no-feedback {
+            text-align: center;
+            color: #666;
+            padding: 40px;
+            font-style: italic;
+        }
+        
+        .feedback-item {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            background-color: #fafafa;
+            transition: box-shadow 0.3s ease;
+        }
+        
+        .feedback-item:hover {
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .feedback-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .student-name {
+            font-weight: bold;
+            color: #333;
+            font-size: 18px;
+        }
+        
+        .rating {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .stars {
+            color: #ffc107;
+            font-size: 20px;
+        }
+        
+        .rating-number {
+            background-color: #007bff;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        
+        .feedback-date {
+            color: #666;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        
+        .feedback-comment {
+            color: #555;
+            line-height: 1.6;
+            margin-top: 15px;
+            padding: 15px;
+            background-color: white;
+            border-radius: 5px;
+            border-left: 4px solid #007bff;
+        }
+        
+        .nav-link {
+            display: inline-block;
+            margin-top: 20px;
+            color: #007bff;
+            text-decoration: none;
+            padding: 10px 20px;
+            border: 1px solid #007bff;
+            border-radius: 5px;
+            text-align: center;
+        }
+        
+        .nav-link:hover {
+            background-color: #007bff;
+            color: white;
+        }
+        
+        @media (max-width: 600px) {
+            .feedback-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+            
+            .controls {
+                flex-direction: column;
+                gap: 10px;
+                align-items: stretch;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>All Student Feedbacks</h1>
+        
+        <!-- Controls section -->
+        <div class="controls">
+            <div class="feedback-count" id="feedbackCount">Loading...</div>
+            <button class="refresh-btn" id="refreshBtn" onclick="loadFeedbacks()">Refresh</button>
+        </div>
+        
+        <!-- Feedbacks container -->
+        <div id="feedbacksContainer">
+            <div class="loading">Loading feedbacks...</div>
+        </div>
+        
+        <!-- Navigation link back to form -->
+        <a href="index.html" class="nav-link">Add New Feedback</a>
+    </div>
+
+    <script>
+        // JavaScript for fetching and displaying feedbacks
+        
+        // Load feedbacks when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            loadFeedbacks();
+        });
+        
+        // Function to fetch and display all feedbacks
+        async function loadFeedbacks() {
+            const container = document.getElementById('feedbacksContainer');
+            const countElement = document.getElementById('feedbackCount');
+            const refreshBtn = document.getElementById('refreshBtn');
+            
+            // Show loading state
+            container.innerHTML = '<div class="loading">Loading feedbacks...</div>';
+            countElement.textContent = 'Loading...';
+            refreshBtn.disabled = true;
+            refreshBtn.textContent = 'Loading...';
+            
+            try {
+                // Fetch feedbacks from backend API
+                // Detect if running via Live Server (port 5500+) or Docker (port 80)
+                const port = window.location.port;
+                const apiUrl = (port && port !== '80' && port !== '443') 
+                    ? 'http://localhost:5000'  // Live Server or local development
+                    : 'http://localhost:5000'; // Docker deployment - still use localhost:5000
+                
+                const response = await fetch(`${apiUrl}/feedback`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    // Success: display feedbacks
+                    displayFeedbacks(data.feedbacks);
+                    countElement.textContent = `Total Feedbacks: ${data.count}`;
+                } else {
+                    // Error from server
+                    showError(data.error || 'Failed to load feedbacks');
+                    countElement.textContent = 'Error loading count';
+                }
+            } catch (error) {
+                // Network error or other issues
+                console.error('Error loading feedbacks:', error);
+                showError('Error connecting to server. Please check if the backend is running.');
+                countElement.textContent = 'Error loading count';
+            } finally {
+                // Re-enable refresh button
+                refreshBtn.disabled = false;
+                refreshBtn.textContent = 'Refresh';
+            }
+        }
+        
+        // Function to display feedbacks in the container
+        function displayFeedbacks(feedbacks) {
+            const container = document.getElementById('feedbacksContainer');
+            
+            if (!feedbacks || feedbacks.length === 0) {
+                container.innerHTML = '<div class="no-feedback">No feedbacks found. <a href="index.html">Add the first feedback!</a></div>';
+                return;
+            }
+            
+            // Generate HTML for each feedback
+            const feedbacksHTML = feedbacks.map(feedback => {
+                const date = new Date(feedback.date).toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+                
+                const stars = generateStars(feedback.rating);
+                
+                return `
+                    <div class="feedback-item">
+                        <div class="feedback-header">
+                            <div>
+                                <div class="student-name">${escapeHtml(feedback.name)}</div>
+                                <div class="feedback-date">Submitted on ${date}</div>
+                            </div>
+                            <div class="rating">
+                                <span class="stars">${stars}</span>
+                                <span class="rating-number">${feedback.rating}/5</span>
+                            </div>
+                        </div>
+                        <div class="feedback-comment">${escapeHtml(feedback.comment)}</div>
+                    </div>
+                `;
+            }).join('');
+            
+            container.innerHTML = feedbacksHTML;
+        }
+        
+        // Function to generate star ratings
+        function generateStars(rating) {
+            const fullStars = '★'.repeat(rating);
+            const emptyStars = '☆'.repeat(5 - rating);
+            return fullStars + emptyStars;
+        }
+        
+        // Function to show error messages
+        function showError(message) {
+            const container = document.getElementById('feedbacksContainer');
+            container.innerHTML = `<div class="error">${escapeHtml(message)}</div>`;
+        }
+        
+        // Function to escape HTML to prevent XSS attacks
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // Auto-refresh feedbacks every 30 seconds
+        setInterval(loadFeedbacks, 30000);
+    </script>
+</body>
+</html>

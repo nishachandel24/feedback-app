@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Feedback Form</title>
+    <style>
+        /* CSS styles for the feedback form */
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        
+        input[type="text"], select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        
+        textarea {
+            height: 100px;
+            resize: vertical;
+        }
+        
+        .submit-btn {
+            background-color: #007bff;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+        }
+        
+        .submit-btn:hover {
+            background-color: #0056b3;
+        }
+        
+        .submit-btn:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .message {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            text-align: center;
+        }
+        
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .nav-link {
+            display: inline-block;
+            margin-top: 20px;
+            color: #007bff;
+            text-decoration: none;
+            padding: 10px 20px;
+            border: 1px solid #007bff;
+            border-radius: 5px;
+            text-align: center;
+        }
+        
+        .nav-link:hover {
+            background-color: #007bff;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Student Feedback Form</h1>
+        
+        <!-- Message container for success/error messages -->
+        <div id="messageContainer"></div>
+        
+        <!-- Feedback submission form -->
+        <form id="feedbackForm">
+            <div class="form-group">
+                <label for="name">Student Name:</label>
+                <input type="text" id="name" name="name" required minlength="2" maxlength="100">
+            </div>
+            
+            <div class="form-group">
+                <label for="rating">Rating (1-5):</label>
+                <select id="rating" name="rating" required>
+                    <option value="">Select a rating</option>
+                    <option value="1">1 - Poor</option>
+                    <option value="2">2 - Fair</option>
+                    <option value="3">3 - Good</option>
+                    <option value="4">4 - Very Good</option>
+                    <option value="5">5 - Excellent</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="comment">Comment:</label>
+                <textarea id="comment" name="comment" placeholder="Please share your feedback..." required minlength="5" maxlength="1000"></textarea>
+            </div>
+            
+            <button type="submit" class="submit-btn" id="submitBtn">Submit Feedback</button>
+        </form>
+        
+        <!-- Navigation link to view feedbacks -->
+        <a href="feedback.html" class="nav-link">View All Feedbacks</a>
+    </div>
+
+    <script>
+        // JavaScript for handling form submission
+        document.getElementById('feedbackForm').addEventListener('submit', async function(e) {
+            e.preventDefault(); // Prevent default form submission
+            
+            // Get form data
+            const name = document.getElementById('name').value.trim();
+            const rating = document.getElementById('rating').value;
+            const comment = document.getElementById('comment').value.trim();
+            
+            // Get submit button and message container
+            const submitBtn = document.getElementById('submitBtn');
+            const messageContainer = document.getElementById('messageContainer');
+            
+            // Basic client-side validation
+            if (!name || !rating || !comment) {
+                showMessage('Please fill in all fields', 'error');
+                return;
+            }
+            
+            if (comment.length < 5) {
+                showMessage('Comment must be at least 5 characters long', 'error');
+                return;
+            }
+            
+            // Disable submit button to prevent multiple submissions
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting...';
+            
+            try {
+                // Send POST request to backend API
+                // Detect if running via Live Server (port 5500+) or Docker (port 80)
+                const port = window.location.port;
+                const apiUrl = (port && port !== '80' && port !== '443') 
+                    ? 'http://localhost:5000'  // Live Server or local development
+                    : 'http://localhost:5000'; // Docker deployment - still use localhost:5000
+                
+                const response = await fetch(`${apiUrl}/feedback`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        name: name,
+                        rating: parseInt(rating),
+                        comment: comment
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    // Success: show success message and reset form
+                    showMessage('Feedback submitted successfully!', 'success');
+                    document.getElementById('feedbackForm').reset();
+                } else {
+                    // Error: show error message from server
+                    showMessage(data.error || 'Failed to submit feedback', 'error');
+                }
+            } catch (error) {
+                // Network error or other issues
+                console.error('Error submitting feedback:', error);
+                showMessage('Error connecting to server. Please try again.', 'error');
+            } finally {
+                // Re-enable submit button
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Submit Feedback';
+            }
+        });
+        
+        // Function to display messages to user
+        function showMessage(message, type) {
+            const messageContainer = document.getElementById('messageContainer');
+            messageContainer.innerHTML = `<div class="message ${type}">${message}</div>`;
+            
+            // Auto-hide success messages after 3 seconds
+            if (type === 'success') {
+                setTimeout(() => {
+                    messageContainer.innerHTML = '';
+                }, 3000);
+            }
+        }
+    </script>
+</body>
+</html>
